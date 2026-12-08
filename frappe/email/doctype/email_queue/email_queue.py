@@ -129,6 +129,8 @@ class EmailQueue(Document):
 		allowed_domains = [rule.split('@')[-1] for rule in whitelist if rule.startswith('*@')]
 		excluded_domains = [rule.split('@')[-1] for rule in whitelist if rule.startswith('-@')]
 
+		is_password_reset = self.reference_doctype == "User" and bool(self.reference_name)
+
 		with SendMailContext(self, is_background_task, smtp_server_instance) as ctx:
 			message = None
 			for recipient in self.recipients:
@@ -143,7 +145,7 @@ class EmailQueue(Document):
 				else:
 					if not frappe.flags.in_test:
 						# use whitelist method
-						if not whitelist or recipient.recipient in whitelist or (domain in allowed_domains and domain not in excluded_domains):
+						if is_password_reset or not whitelist or recipient.recipient in whitelist or (domain in allowed_domains and domain not in excluded_domains):
 							ctx.smtp_session.sendmail(from_addr=self.sender, to_addrs=recipient.recipient, msg=message)
 							ctx.add_to_sent_list(recipient)
 

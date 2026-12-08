@@ -315,7 +315,14 @@ class User(Document):
 		return (self.first_name or "") + (self.first_name and " " or "") + (self.last_name or "")
 
 	def password_reset_mail(self, link):
-		self.send_login_mail(_("Password Reset"), "password_reset", {"link": link}, now=True)
+		self.send_login_mail(
+			_("Password Reset"),
+			"password_reset",
+			{"link": link},
+			now=True,
+			reference_doctype="User",
+			reference_name=self.name,
+		)
 
 	def send_welcome_mail_to_user(self):
 		from frappe.utils import get_url
@@ -341,7 +348,9 @@ class User(Document):
 			),
 		)
 
-	def send_login_mail(self, subject, template, add_args, now=None):
+	def send_login_mail(
+		self, subject, template, add_args, now=None, reference_doctype=None, reference_name=None
+	):
 		"""send mail with login details"""
 		from frappe.utils import get_url
 		from frappe.utils.user import get_user_fullname
@@ -373,6 +382,8 @@ class User(Document):
 			header=[subject, "green"],
 			delayed=(not now) if now is not None else self.flags.delay_emails,
 			retry=3,
+			reference_doctype=reference_doctype,
+			reference_name=reference_name,
 		)
 
 	def a_system_manager_should_exist(self):
