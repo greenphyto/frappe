@@ -529,13 +529,19 @@
 }
 
 .current-page-number {
-	width: 16px;
+	width: 32px;
 	text-align: center;
-	border: none;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius-sm);
 	cursor: text;
+
+	&:hover {
+		border-color: var(--gray-500);
+	}
 
 	&:focus {
 		outline: none;
+		border-color: var(--primary);
 	}
 }
 

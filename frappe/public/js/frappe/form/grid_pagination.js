@@ -47,7 +47,7 @@ export default class GridPagination {
 		});
 
 		this.$page_number.on("keyup", (e) => {
-			e.currentTarget.style.width = (e.currentTarget.value.length + 1) * 8 + "px";
+			e.currentTarget.style.width = Math.max(e.currentTarget.value.length + 2, 4) * 8 + "px";
 		});
 
 		this.$page_number.on("keydown", (e) => {
@@ -75,18 +75,37 @@ export default class GridPagination {
 			return true;
 		});
 
-		this.$page_number.on("focusout", (e) => {
-			if (this.page_index == e.currentTarget.value) return;
-			this.page_index = e.currentTarget.value;
-
-			if (this.page_index < 1) {
-				this.page_index = 1;
-			} else if (this.page_index > this.total_pages) {
-				this.page_index = this.total_pages;
-			}
-
-			this.go_to_page();
+		this.$page_number.on("focus", (e) => {
+			e.currentTarget.select();
 		});
+
+		this.$page_number.on("keypress", (e) => {
+			if (e.which === 13) {
+				e.preventDefault();
+				this.jump_to_input_page();
+				e.currentTarget.blur();
+			}
+		});
+
+		this.$page_number.on("focusout", () => {
+			this.jump_to_input_page();
+		});
+	}
+
+	jump_to_input_page() {
+		let value = parseInt(this.$page_number.val(), 10);
+		if (isNaN(value)) {
+			this.$page_number.val(this.page_index);
+			return;
+		}
+
+		value = Math.min(Math.max(value, 1), this.total_pages);
+		if (value === this.page_index) {
+			this.$page_number.val(value);
+			return;
+		}
+
+		this.go_to_page(value);
 	}
 
 	inc_dec_number(increment) {
@@ -114,7 +133,7 @@ export default class GridPagination {
 
 	get_pagination_html() {
 		let page_text_html = `<div class="page-text">
-				<input class="current-page-number page-number" type="text" value="${__(this.page_index)}"/>
+				<input class="current-page-number page-number" type="text" inputmode="numeric" title="${__("Enter page number")}" value="${this.page_index}"/>
 				<span>${__("of")}</span>
 				<span class="total-page-number page-number"> ${__(this.total_pages)} </span>
 			</div>`;
@@ -154,7 +173,7 @@ export default class GridPagination {
 		this.grid.render_result_rows($rows, true);
 		if (this.$page_number) {
 			this.$page_number.val(index);
-			this.$page_number.css("width", (index.toString().length + 1) * 8 + "px");
+			this.$page_number.css("width", Math.max(index.toString().length + 2, 4) * 8 + "px");
 		}
 
 		this.update_page_numbers();
