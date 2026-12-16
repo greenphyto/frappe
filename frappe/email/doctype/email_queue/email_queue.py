@@ -166,7 +166,7 @@ class EmailQueue(Document):
 		if not self.can_send_now() and not force_send:
 			return
 
-		whitelist = frappe.conf.get("email_whitelist") or []
+		whitelist = get_email_whitelist()
 		allowed_domains = [rule.split('@')[-1] for rule in whitelist if rule.startswith('*@')]
 		excluded_domains = [rule.split('@')[-1] for rule in whitelist if rule.startswith('-@')]
 
@@ -866,3 +866,13 @@ class QueueBuilder:
 			d["recipients"] = self.final_recipients()
 
 		return d
+
+
+def get_email_whitelist() -> list[str]:
+	"""Return email whitelist rules from site_config.json, falling back to System Settings."""
+	whitelist = frappe.conf.get("email_whitelist")
+	if whitelist:
+		return whitelist
+
+	whitelist_setting = frappe.db.get_single_value("System Settings", "email_whitelist")
+	return [rule.strip() for rule in (whitelist_setting or "").splitlines() if rule.strip()]

@@ -69,6 +69,7 @@
   "email",
   "email_footer_address",
   "email_retry_limit",
+  "email_whitelist",
   "column_break_18",
   "disable_standard_email_footer",
   "hide_footer_in_auto_email_reports",
@@ -521,6 +522,12 @@
    "fieldname": "email_retry_limit",
    "fieldtype": "Int",
    "label": "Email Retry Limit"
+  },
+  {
+   "description": "Untuk keperluan testing: jika diisi, email hanya benar-benar dikirim ke alamat yang cocok dengan daftar ini, sisanya akan di-skip. Satu aturan per baris:<br>\n- Alamat email lengkap, contoh <code>user@example.com</code><br>\n- <code>*@domain.com</code> untuk mengizinkan satu domain<br>\n- <code>-@domain.com</code> untuk mengecualikan satu domain dari domain yang diizinkan<br>\nKosongkan untuk mengirim seperti biasa ke semua penerima. Jika <code>email_whitelist</code> juga diset di site_config.json, nilai site_config.json yang akan dipakai.",
+   "fieldname": "email_whitelist",
+   "fieldtype": "Small Text",
+   "label": "Email Whitelist (Testing)"
   },
   {
    "default": "0",
