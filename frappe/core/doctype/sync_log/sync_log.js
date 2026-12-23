@@ -10,7 +10,8 @@ frappe.ui.form.on('Sync Log', {
 	refresh: function(frm){
 		$(".btn-sync-again").remove();
 		if (frm.doc.method){
-			frm.page.add_button("Sync Now", ()=>{
+			const label = ["Error", "Expired"].includes(frm.doc.status) ? "Try Again" : "Sync Now";
+			frm.page.add_button(__(label), ()=>{
 				frappe.call({
 					method:"sync",
 					doc:frm.doc,

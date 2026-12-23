@@ -6,6 +6,9 @@ from frappe.model.document import Document
 from frappe.utils import now, cstr, cint, flt
 from six import string_types
 
+# after the first attempt; then the log is Expired until the user clicks Try Again
+MAX_RETRY = 3
+
 
 class SyncLog(Document):
 	@frappe.whitelist()
@@ -14,7 +17,10 @@ class SyncLog(Document):
 			frappe.msgprint("Not have settings")
 
 		settings = frappe.get_hooks("sync_log_method") or {}
+		# a manual send starts a new retry quota
 		self.db_set("trial", 0)
+		if self.status == "Expired":
+			self.db_set("status", "Pending")
 		self.method = cint(self.method)
 		if save_log:
 			self.save_log = 1
@@ -30,8 +36,9 @@ class SyncLog(Document):
 					"traceback":tcb
 				} 
 				self.db_set("request", json.dumps(func_path))
-				self.db_set("status", "Error")
-				self.db_set("error", json.dumps(data))
+				# the request itself may have counted this attempt already
+				counted = frappe.db.get_value("Sync Log", self.name, "trial")
+				set_error(self.name, json.dumps(data), count=not counted)
 
 def create_log(doctype, docname, update_type="", method="", doc_method=""):
 	# when other doctype is created or edited
@@ -119,13 +126,23 @@ def update_error(logs):
 		log.error = d.error
 		log.sync_on = now()
 		log.status_code = d.status_code
-		trial = cint(log.get("trial")) + 1
-		if trial > 3:
-			log.status = "Expired"
-		else:
-			log.trial = trial
+		log.status, log.trial = next_status(log.get("trial"))
 		log.flags.ignore_permissions = 1
 		log.save()
+
+def next_status(trial):
+	# status and retry counter after one more failed attempt
+	trial = cint(trial) + 1
+	if trial > MAX_RETRY:
+		return "Expired", MAX_RETRY
+	return "Error", trial
+
+def set_error(log_name, error, count=True):
+	# for failures that are not an HTTP response, see update_error for those
+	values = {"status": "Error", "error": error}
+	if count:
+		values["status"], values["trial"] = next_status(frappe.db.get_value("Sync Log", log_name, "trial"))
+	frappe.db.set_value("Sync Log", log_name, values)
 
 @frappe.whitelist()
 def get_pending_log(filters, unique=False):
